@@ -1,7 +1,7 @@
 // Ankush Banik — Retro Web-OS Portfolio (PostHog-inspired)
-// Drop-in React component. For Next.js: put this in app/page.jsx with "use client"; at the top.
-// Self-contained — needs only Tailwind + lucide-react.
-import { useState, useEffect, useRef, useCallback } from "react";
+// Styles and animations live in App.css; the wallpaper is Scene.jsx, the boot screen Boot.jsx.
+import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
+import { flushSync } from "react-dom";
 import {
   Folder, FileText, TerminalSquare, Briefcase, User, X, Minus, Sparkles,
   Trophy, Award, GitPullRequest, Cpu, ChevronRight,
@@ -9,6 +9,9 @@ import {
   ScanLine, ShoppingCart, ArrowUpRight, Copy, GraduationCap, Webhook,
   Bot, CalendarClock,
 } from "lucide-react";
+import Scene from "./Scene.jsx";
+import Boot from "./Boot.jsx";
+import "./App.css";
 
 const Github = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -159,49 +162,9 @@ function PixelAvatar({ size = 96 }) {
   AVATAR.forEach((row, y) => row.split("").forEach((c, x) => {
     if (PAL[c]) rects.push(<rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell} height={cell} fill={PAL[c]} />);
   }));
-  return <svg width={size} height={size} viewBox={`0 0 ${14 * cell} ${14 * cell}`} style={{ shapeRendering: "crispEdges" }}>{rects}</svg>;
-}
-
-/* --------------------------- Isometric wallpaper -------------------------- */
-const top = (x, y, w, h) => `${x},${y} ${x + w},${y + h} ${x},${y + 2 * h} ${x - w},${y + h}`;
-const left = (x, y, w, h, d) => `${x - w},${y + h} ${x},${y + 2 * h} ${x},${y + 2 * h + d} ${x - w},${y + h + d}`;
-const right = (x, y, w, h, d) => `${x},${y + 2 * h} ${x + w},${y + h} ${x + w},${y + h + d} ${x},${y + 2 * h + d}`;
-function Cube({ x, y, w = 52, h = 26, d = 34, t, l, r, label, labelFill = "#3b4a1e" }) {
-  return (
-    <g stroke="#1c1c1c" strokeWidth="2.5" strokeLinejoin="round">
-      <polygon points={left(x, y, w, h, d)} fill={l} />
-      <polygon points={right(x, y, w, h, d)} fill={r} />
-      <polygon points={top(x, y, w, h)} fill={t} />
-      {label && (
-        <text x={x} y={y + h + 7} textAnchor="middle" stroke="none"
-          fontFamily="'Bricolage Grotesque',sans-serif" fontWeight="800" fontSize="26" fill={labelFill}>{label}</text>
-      )}
-    </g>
-  );
-}
-function IsoScene() {
-  return (
-    <svg viewBox="0 0 420 340" className="iso" width="100%" height="100%">
-      {/* dirt base */}
-      <Cube x={210} y={150} w={62} h={31} d={40} t="#8a6a44" l="#5f4830" r="#735338" />
-      {/* grass cubes spelling A B */}
-      <Cube x={150} y={70} t="#9CB04A" l="#65812F" r="#7E9A3C" label="A" />
-      <Cube x={262} y={78} t="#A7BC55" l="#6E8B35" r="#88A444" label="B" />
-      <Cube x={208} y={36} t="#B6C865" l="#7B963E" r="#94AE4C" label="•" labelFill="#FF5C01" />
-      {/* little orange plants on the front dirt */}
-      {[[180, 232], [200, 244], [222, 240], [240, 250]].map(([px, py], i) => (
-        <g key={i} stroke="#1c1c1c" strokeWidth="2" strokeLinecap="round">
-          <line x1={px} y1={py} x2={px} y2={py - 12} stroke="#3DA35D" />
-          <circle cx={px} cy={py - 14} r="4" fill={ORANGE} />
-        </g>
-      ))}
-      {/* flag on top cube */}
-      <g stroke="#1c1c1c" strokeWidth="2.5" strokeLinejoin="round">
-        <line x1="208" y1="36" x2="208" y2="8" />
-        <polygon points="208,9 232,15 208,21" fill={ORANGE} />
-      </g>
-    </svg>
-  );
+  return <svg width={size} height={size} viewBox={`0 0 ${14 * cell} ${14 * cell}`} style={{ shapeRendering: "crispEdges" }}>{rects}
+    <g className="blink" fill={PAL.S}><rect x={4 * cell} y={7 * cell} width={2 * cell} height={cell} /><rect x={8 * cell} y={7 * cell} width={2 * cell} height={cell} /></g>
+  </svg>;
 }
 
 /* -------------------------- Code snippet renderer ------------------------- */
@@ -218,7 +181,7 @@ function CodePreview({ lang, lines }) {
         <span style={{ width: 10, height: 10, background: ORANGE, borderRadius: 99 }} />
         <span style={{ width: 10, height: 10, background: "#555", borderRadius: 99 }} />
         <span style={{ width: 10, height: 10, background: "#555", borderRadius: 99 }} />
-        <span className="mono" style={{ color: "#888", fontSize: 11, marginLeft: 4 }}>{lang}</span>
+        <span className="mono" style={{ color: "#999", fontSize: 11, marginLeft: 4 }}>{lang}</span>
       </div>
       <pre className="mono" style={{ margin: 0, padding: "10px 12px", color: "#e6e6e6", fontSize: 12, lineHeight: 1.55, overflowX: "auto", whiteSpace: "pre" }}>
         {lines.map((l, i) => <CodeLine key={i} line={l} />)}
@@ -237,7 +200,7 @@ function AboutBody() {
         </div>
         <div style={{ minWidth: 180, flex: 1 }}>
           <h1 className="display" style={{ fontSize: 26, lineHeight: 1, margin: 0 }}>{PROFILE.name}</h1>
-          <div className="mono" style={{ display: "inline-block", marginTop: 8, background: ORANGE, color: "#fff", padding: "3px 8px", border: "2px solid #000", fontSize: 12, fontWeight: 700 }}>{PROFILE.role}</div>
+          <div className="mono" style={{ display: "inline-block", marginTop: 8, background: ORANGE, color: "#000", padding: "3px 8px", border: "2px solid #000", fontSize: 12, fontWeight: 700 }}>{PROFILE.role}</div>
         </div>
       </div>
       <p style={{ marginTop: 16, fontSize: 14.5, lineHeight: 1.65 }}>
@@ -261,13 +224,13 @@ function AboutBody() {
 
 function LogEntry({ when, status, title, sub, bullets }) {
   return (
-    <div style={{ borderLeft: `4px solid ${ORANGE}`, paddingLeft: 12, marginBottom: 18 }}>
+    <div className={`log rise${status === "RUNNING" ? " is-running" : ""}`}>
       <div className="mono" style={{ fontSize: 12, color: "#666" }}>
         <span style={{ background: "#000", color: ORANGE, padding: "1px 6px", marginRight: 8 }}>{when}</span>
         <span style={{ color: status === "RUNNING" ? ORANGE : "#16a34a", fontWeight: 700 }}>[{status}]</span>
       </div>
       <div className="display" style={{ fontSize: 17, marginTop: 5 }}>{title}</div>
-      <div className="mono" style={{ fontSize: 12, color: "#888", marginTop: 2 }}>{sub}</div>
+      <div className="mono" style={{ fontSize: 12, color: "#666", marginTop: 2 }}>{sub}</div>
       <ul className="mono" style={{ margin: "8px 0 0", paddingLeft: 0, listStyle: "none", fontSize: 12.5, lineHeight: 1.6 }}>
         {bullets.map((b, i) => (
           <li key={i} style={{ display: "flex", gap: 7 }}>
@@ -309,9 +272,10 @@ function ExperienceBody() {
 }
 
 /* Featured projects, written as case studies:
-   Problem → Stack → Architecture → Challenges → What shipped → Outcome. */
+   the outcome, flow and problem show first; the rest expands. */
 const PROJECTS = [
   {
+    flow: [["Op-log", "PostgreSQL"], ["Replay hub", "Go · WebSocket"], ["Live editor", "React"], ["Fork & run", "Docker"]],
     name: "DevStudio", tag: "Interactive coding platform",
     stack: ["Go", "React", "PostgreSQL", "Docker", "sqlc"],
     problem: "Coding screencasts are passive — learners watch someone type but can't touch the code on screen. They can't pause at a tricky moment, edit the exact state being shown, and run it, so the lesson never moves from the instructor's keyboard to theirs.",
@@ -330,6 +294,7 @@ const PROJECTS = [
     lang: "session.go", code: ["func (h *Hub) Replay(s *Session) error {", "    for _, op := range s.Ops {", "        h.broadcast(op)      // emit edit", "        time.Sleep(op.Delay) // keep timing", "    }", "    return nil", "}"],
   },
   {
+    flow: [["Webhook", "WhatsApp"], ["Service", "Python"], ["Team inbox", "React"], ["Summary", "Gemini 2.5"]],
     name: "WACOMM", tag: "WhatsApp AI dashboard",
     stack: ["React", "Python", "Meta API", "Gemini 2.5", "PostgreSQL"],
     problem: "Care managers handled patient conversations across WhatsApp and phone with no shared view. Long, multilingual threads made it slow to recall a patient's history before a call, and nothing tied messages and call logs to the right care manager.",
@@ -348,6 +313,7 @@ const PROJECTS = [
     lang: "summarize.py", code: ["@app.post('/summarize')", "async def summarize(chat: Chat):", "    msgs = await db.fetch(chat.id)", "    out  = gemini.generate(PROMPT, msgs)", "    return { 'summary': out.text }"],
   },
   {
+    flow: [["Lab scan", "PDF / photo"], ["Extract", "OCR + Gemini"], ["Risk score", "Rules"], ["Chart", "AWS S3"]],
     name: "AI Health Report", tag: "OCR / LLM workflow",
     stack: ["Gemini", "Node.js", "AWS S3"],
     problem: "Lab reports arrive as scanned PDFs and photos. Pulling vitals out by hand is slow and error-prone, and patients are left with a wall of numbers they can't interpret — no readable picture of their actual health risk.",
@@ -367,13 +333,24 @@ const PROJECTS = [
   },
 ];
 
-/* One labeled block of a case study. `tone="accent"` highlights the outcome. */
-function CaseBlock({ label, children, tone }) {
-  const accent = tone === "accent";
+/* Expandable part of a case study. */
+function More({ title, open, children }) {
   return (
-    <div style={{ marginTop: 12 }}>
-      <span className="mono" style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", color: accent ? "#fff" : ORANGE, background: accent ? ORANGE : "transparent", border: accent ? "2px solid #000" : "none", padding: accent ? "1px 6px" : 0, display: "inline-block" }}>{label}</span>
-      <div style={{ marginTop: 5 }}>{children}</div>
+    <details className="more" open={open}>
+      <summary><ChevronRight size={16} strokeWidth={3} /> {title}</summary>
+      <div className="more-body">{children}</div>
+    </details>
+  );
+}
+function Flow({ nodes }) {
+  return (
+    <div className="flow">
+      {nodes.map(([a, b], i) => (
+        <Fragment key={a}>
+          {i > 0 && <div className="flow-link" />}
+          <div className="flow-node rise" style={{ "--i": i + 1 }}><b>{a}</b><span className="mono">{b}</span></div>
+        </Fragment>
+      ))}
     </div>
   );
 }
@@ -389,44 +366,35 @@ function CaseList({ items }) {
   );
 }
 function ProjectsBody() {
+  const [name, setName] = useState(PROJECTS[0].name);
+  const p = PROJECTS.find((x) => x.name === name);
   return (
-    <div style={{ padding: 18, display: "grid", gap: 18 }}>
-      <p className="mono" style={{ margin: 0, fontSize: 12, color: "#555" }}>// featured work, as case studies — problem → stack → architecture → challenges → shipped → outcome</p>
-      {PROJECTS.map((p) => (
-        <div key={p.name} className="card3d" style={{ border: "3px solid #000", background: "#fff", padding: 16, boxShadow: "5px 5px 0 #000" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}>
-            <h3 className="display" style={{ fontSize: 19, margin: 0 }}>{p.name}</h3>
-            <span className="mono" style={{ fontSize: 11, background: "#000", color: ORANGE, padding: "2px 7px" }}>{p.tag}</span>
-          </div>
-
-          <CaseBlock label="PROBLEM">
-            <p style={{ fontSize: 13.5, lineHeight: 1.55, margin: 0 }}>{p.problem}</p>
-          </CaseBlock>
-
-          <CaseBlock label="STACK">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {p.stack.map((s) => <span key={s} className="mono" style={{ fontSize: 11, border: "2px solid #000", padding: "1px 6px", background: "#f3f4f6" }}>{s}</span>)}
-            </div>
-          </CaseBlock>
-
-          <CaseBlock label="ARCHITECTURE">
-            <p style={{ fontSize: 13.5, lineHeight: 1.55, margin: 0 }}>{p.architecture}</p>
-            <CodePreview lang={p.lang} lines={p.code} />
-          </CaseBlock>
-
-          <CaseBlock label="CHALLENGES">
-            <CaseList items={p.challenges} />
-          </CaseBlock>
-
-          <CaseBlock label="WHAT SHIPPED">
-            <CaseList items={p.shipped} />
-          </CaseBlock>
-
-          <CaseBlock label="OUTCOME" tone="accent">
-            <p style={{ fontSize: 13.5, lineHeight: 1.55, margin: 0 }}>{p.outcome}</p>
-          </CaseBlock>
+    <div>
+      <div className="ptabs">
+        {PROJECTS.map((x) => (
+          <button key={x.name} className="ptab display" aria-pressed={x.name === name} onClick={() => setName(x.name)}>{x.name}</button>
+        ))}
+      </div>
+      {/* keyed, so switching project replays the entrance and folds the details */}
+      <div key={name} className="rise" style={{ padding: 18 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <h2 className="display" style={{ fontSize: 26, margin: 0 }}>{p.name}</h2>
+          <span className="mono" style={{ fontSize: 11, background: "#000", color: "#fff", padding: "3px 8px" }}>{p.tag}</span>
         </div>
-      ))}
+        <p className="outcome">{p.outcome}</p>
+        <Flow nodes={p.flow} />
+        <h3 className="display" style={{ fontSize: 16, margin: "22px 0 5px" }}>The problem</h3>
+        <p style={{ fontSize: 14, lineHeight: 1.6, margin: 0 }}>{p.problem}</p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "14px 0 18px" }}>
+          {p.stack.map((s) => <span key={s} className="chip mono">{s}</span>)}
+        </div>
+        <More title="What shipped" open><CaseList items={p.shipped} /></More>
+        <More title="How it works">
+          <p style={{ fontSize: 13.5, lineHeight: 1.6, margin: 0 }}>{p.architecture}</p>
+          <CodePreview lang={p.lang} lines={p.code} />
+        </More>
+        <More title="Hard parts"><CaseList items={p.challenges} /></More>
+      </div>
     </div>
   );
 }
@@ -452,8 +420,8 @@ function FeaturesBody() {
   return (
     <div style={{ padding: 18, display: "grid", gap: 16 }}>
       <p className="mono" style={{ margin: 0, fontSize: 12, color: "#555" }}>// things I designed, built & shipped to production</p>
-      {FEATURES.map((f) => (
-        <div key={f.title} className="card3d" style={{ border: "3px solid #000", background: "#fff", padding: 14, boxShadow: "5px 5px 0 #000", display: "flex", gap: 13 }}>
+      {FEATURES.map((f, i) => (
+        <div key={f.title} className="card3d rise" style={{ "--i": i, border: "3px solid #000", background: "#fff", padding: 14, boxShadow: "5px 5px 0 #000", display: "flex", gap: 13 }}>
           <div style={{ flexShrink: 0, width: 42, height: 42, display: "grid", placeItems: "center", border: "3px solid #000", background: f.color, boxShadow: "3px 3px 0 #000" }}>
             <f.icon size={20} strokeWidth={2.6} color="#fff" />
           </div>
@@ -507,8 +475,8 @@ function IntegrationsBody() {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {INTEGRATION_CAPABILITIES.map((c) => <span key={c} className="mono" style={{ fontSize: 11, border: "2px solid #000", padding: "2px 7px", background: "#000", color: ORANGE }}>{c}</span>)}
       </div>
-      {INTEGRATIONS.map((g) => (
-        <div key={g.group}>
+      {INTEGRATIONS.map((g, i) => (
+        <div key={g.group} className="rise" style={{ "--i": i + 1 }}>
           <div className="mono" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#444", marginBottom: 8 }}>
             <span style={{ width: 11, height: 11, background: g.color, border: "2px solid #000", flexShrink: 0 }} />{g.group}
           </div>
@@ -566,14 +534,14 @@ function TerminalBody() {
     <div style={{ background: "#0b0b0b", padding: 14, minHeight: 340 }}>
       <div className="mono" style={{ fontSize: 12.5, lineHeight: 1.7, color: "#d8d8d8" }}>
         <div style={{ color: "#16a34a" }}># core skills</div>
-        {DEPS.map(([n, v]) => <div key={n}><span style={{ color: ORANGE }}>✔</span> {n}<span style={{ float: "right", color: "#777" }}>{v}</span></div>)}
-        {DEVOPS.map(([n, v, tip]) => (
-          <div key={n}><span style={{ color: ORANGE }}>✔</span>{" "}
+        {DEPS.map(([n, v], i) => <div key={n} className="term-line" style={{ "--i": i }}><span style={{ color: ORANGE }}>✔</span> {n}<span style={{ float: "right", color: "#777" }}>{v}</span></div>)}
+        {DEVOPS.map(([n, v, tip], i) => (
+          <div key={n} className="term-line" style={{ "--i": DEPS.length + i }}><span style={{ color: ORANGE }}>✔</span>{" "}
             <Tip tip={tip}><span style={{ borderBottom: "1px dotted #FF5C01", cursor: "help", color: "#fff" }}>{n}</span></Tip>
             <span style={{ float: "right", color: "#777" }}>{v}</span></div>
         ))}
         <div style={{ color: "#16a34a", marginTop: 8 }}># aws — services</div>
-        {AWS.map(([n, v]) => <div key={n}><span style={{ color: ORANGE }}>▸</span> aws-{n}<span style={{ float: "right", color: "#777" }}>{v}</span></div>)}
+        {AWS.map(([n, v], i) => <div key={n} className="term-line" style={{ "--i": DEPS.length + DEVOPS.length + i }}><span style={{ color: ORANGE }}>▸</span> aws-{n}<span style={{ float: "right", color: "#777" }}>{v}</span></div>)}
         <div style={{ color: "#16a34a", marginTop: 8 }}># also: azure · gcp · github-actions · nginx · pm2 · certbot · sqlite · openai/gpt-6 · anthropic-api · claude-code · gemini · ocr</div>
       </div>
       <div style={{ borderTop: "1px solid #333", margin: "12px 0", paddingTop: 10 }} />
@@ -583,8 +551,8 @@ function TerminalBody() {
           <span style={{ color: ORANGE, marginRight: 6 }}>ankush@web-os:~$</span>
           <input value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { run(input); setInput(""); } }}
-            placeholder="type 'help'" className="mono"
-            style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "#fff", fontSize: 12.5 }} />
+            placeholder="type 'help'" aria-label="Terminal command" className="mono"
+            style={{ flex: 1, background: "transparent", border: "none", outline: "none", caretColor: ORANGE, color: "#fff", fontSize: 12.5 }} />
         </div>
         <div ref={endRef} />
       </div>
@@ -626,7 +594,7 @@ function ResumeJob({ title, sub, when, bullets }) {
         <span className="display" style={{ fontSize: 14.5 }}>{title}</span>
         <span className="mono" style={{ color: "#777", fontSize: 11 }}>{when}</span>
       </div>
-      <div className="mono" style={{ fontSize: 11, color: "#888", marginTop: 2 }}>{sub}</div>
+      <div className="mono" style={{ fontSize: 11, color: "#666", marginTop: 2 }}>{sub}</div>
       <ul style={{ margin: "7px 0 0", paddingLeft: 0, listStyle: "none" }}>
         {bullets.map((b, i) => (
           <li key={i} style={{ display: "flex", gap: 7, fontSize: 12.5, lineHeight: 1.55, marginBottom: 4 }}>
@@ -688,7 +656,7 @@ function ResumeBody() {
           <FileText size={13} /> {RESUME_FILE}
         </span>
         <button className="nb-btn" onClick={downloadResume}
-          style={{ display: "flex", alignItems: "center", gap: 6, background: ORANGE, color: "#fff", border: "2px solid #000", padding: "3px 9px", fontWeight: 700, fontSize: 11, boxShadow: "3px 3px 0 #000", flexShrink: 0, cursor: "pointer" }}>
+          style={{ display: "flex", alignItems: "center", gap: 6, background: ORANGE, color: "#000", border: "2px solid #000", padding: "3px 9px", fontWeight: 700, fontSize: 11, boxShadow: "3px 3px 0 #000", flexShrink: 0, cursor: "pointer" }}>
           <Download size={13} /> Download
         </button>
       </div>
@@ -696,7 +664,7 @@ function ResumeBody() {
       {/* retro résumé body */}
       <div style={{ padding: 18, background: "#fafafa" }}>
         <h2 className="display" style={{ margin: 0, fontSize: 24 }}>{PROFILE.name}</h2>
-        <div className="mono" style={{ display: "inline-block", marginTop: 6, background: ORANGE, color: "#fff", padding: "2px 7px", border: "2px solid #000", fontSize: 11, fontWeight: 700 }}>{PROFILE.role} · AI & Cloud</div>
+        <div className="mono" style={{ display: "inline-block", marginTop: 6, background: ORANGE, color: "#000", padding: "2px 7px", border: "2px solid #000", fontSize: 11, fontWeight: 700 }}>{PROFILE.role} · AI & Cloud</div>
         <div className="mono" style={{ fontSize: 11.5, color: "#555", marginTop: 8, lineHeight: 1.7 }}>
           {PROFILE.location} · {PROFILE.email} · {PROFILE.phone}<br />
           linkedin.com/in/ankush-banik-b61bb6214 · github.com/Ankush263
@@ -721,7 +689,7 @@ function ResumeBody() {
             <div key={p.name} style={{ marginBottom: 11, border: "2px solid #000", background: "#fff", padding: "9px 11px", boxShadow: "3px 3px 0 #000" }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "baseline" }}>
                 <span className="display" style={{ fontSize: 14 }}>{p.name}</span>
-                <span className="mono" style={{ fontSize: 10, color: "#888" }}>{p.stack}</span>
+                <span className="mono" style={{ fontSize: 10, color: "#666" }}>{p.stack}</span>
               </div>
               <p style={{ margin: "5px 0 0", fontSize: 12.5, lineHeight: 1.5 }}>{p.blurb}</p>
             </div>
@@ -801,22 +769,55 @@ function placeWindow(slot, w) {
   return { x: Math.max(8, Math.min(x, vw - w - 22)), y, openY: y };
 }
 
+/* Windows grow out of (and shrink back into) the icon or taskbar button they belong to. */
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function flyFrames(el, target) {
+  const a = el.getBoundingClientRect(), b = target?.getBoundingClientRect();
+  const dx = b ? b.left + b.width / 2 - (a.left + a.width / 2) : 0;
+  const dy = b ? b.top + b.height / 2 - (a.top + a.height / 2) : 30;
+  return [{ transform: `translate(${dx}px, ${dy}px) scale(${b ? 0.08 : 0.9})`, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: "none", opacity: 1 }];
+}
+const iconOf = (id) => document.querySelector(`[data-icon="${id}"]`);
+const taskOf = (id) => document.querySelector(`[data-task="${id}"]`);
+
+function flyIn(el, target) {
+  if (!calm()) el.animate(flyFrames(el, target), { duration: 300, easing: "cubic-bezier(.2,1.12,.4,1)" });
+}
+/* Plays the exit, then applies the state change that hides the window. */
+function flyOut(id, target, done) {
+  const el = document.querySelector(`[data-win="${id}"]`);
+  if (!el || calm()) return done();
+  if (el.dataset.leaving) return;
+  el.dataset.leaving = "1";
+  const anim = el.animate(flyFrames(el, target).reverse().map((f) => (f.offset ? { ...f, offset: 0.6 } : f)), { duration: 200, easing: "ease-in", fill: "forwards" });
+  anim.onfinish = () => {
+    flushSync(done); // hidden before the animation lets go, so it can't flash back
+    delete el.dataset.leaving;
+    anim.cancel();
+  };
+}
+
 function Win({ win, active, onClose, onMinimize, onFocus, onDragStart }) {
+  const ref = useRef(null);
+  const wasMinimized = useRef(false);
+  useLayoutEffect(() => {
+    if (win.minimized) wasMinimized.current = true;
+    else flyIn(ref.current, wasMinimized.current ? taskOf(win.id) : iconOf(win.id));
+  }, [win.minimized, win.id]);
   return (
-    <div onPointerDown={() => onFocus(win.id)}
-      style={{ position: "absolute", left: win.x, top: win.y, width: win.w, maxWidth: "calc(100vw - 22px)", maxHeight: `max(180px, calc(100vh - ${win.openY + TASKBAR_H + 22}px))`, display: "flex", flexDirection: "column", zIndex: win.z, background: "#fff", border: "3px solid #000", boxShadow: active ? "8px 8px 0 #000" : "4px 4px 0 rgba(0,0,0,0.45)" }}>
-      <div onPointerDown={(e) => onDragStart(e, win.id)} className="mono select-none"
-        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0, padding: "6px 8px", borderBottom: "3px solid #000", cursor: "grab", background: active ? ORANGE : "#d4d4d4", color: active ? "#fff" : "#555", fontWeight: 700, fontSize: 13 }}>
+    <div ref={ref} data-win={win.id} role="dialog" aria-label={win.title} className={`win${active ? " is-active" : ""}`} onPointerDown={() => onFocus(win.id)}
+      style={{ left: win.x, top: win.y, width: win.w, maxHeight: `max(180px, calc(100vh - ${win.openY + TASKBAR_H + 22}px))`, zIndex: win.z, display: win.minimized ? "none" : undefined }}>
+      <div onPointerDown={(e) => onDragStart(e, win.id)} className="win-bar mono select-none">
         <span style={{ display: "flex", alignItems: "center", gap: 8, overflow: "hidden" }}>
           <win.icon size={15} strokeWidth={2.5} />
           <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{win.title}</span>
         </span>
         <span style={{ display: "flex", gap: 6 }}>
-          <button className="nb-ctrl" tabIndex={-1} onPointerDown={(e) => e.stopPropagation()} onClick={() => onMinimize(win.id)}><Minus size={13} strokeWidth={3} /></button>
-          <button className="nb-ctrl" onPointerDown={(e) => e.stopPropagation()} onClick={() => onClose(win.id)}><X size={13} strokeWidth={3} /></button>
+          <button className="nb-ctrl" aria-label={`Minimize ${win.title}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onMinimize(win.id)}><Minus size={13} strokeWidth={3} /></button>
+          <button className="nb-ctrl" aria-label={`Close ${win.title}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onClose(win.id)}><X size={13} strokeWidth={3} /></button>
         </span>
       </div>
-      <div className="win-body" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>{win.body}</div>
+      <div className="win-body">{win.body}</div>
     </div>
   );
 }
@@ -843,6 +844,11 @@ const DESKTOP_ICONS = [
   { key: "contact", label: "Talk to me", Art: IcContact },
 ];
 
+function shouldBoot() {
+  if (calm()) return false;
+  try { return !sessionStorage.getItem("booted"); } catch { return true; }
+}
+
 /* --------------------------------- App ----------------------------------- */
 export default function App() {
   const [windows, setWindows] = useState([]);
@@ -850,7 +856,12 @@ export default function App() {
   const [active, setActive] = useState(null);
   const [startOpen, setStartOpen] = useState(false);
   const [clock, setClock] = useState("");
+  const [booting, setBooting] = useState(shouldBoot);
   const drag = useRef(null);
+  const endBoot = useCallback(() => {
+    try { sessionStorage.setItem("booted", "1"); } catch { /* storage blocked: it just boots again next time */ }
+    setBooting(false);
+  }, []);
 
   useEffect(() => {
     const tick = () => setClock(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
@@ -868,11 +879,11 @@ export default function App() {
       return [...ws, { key, id: key, ...REGISTRY[key], z: nz, slot, ...placeWindow(slot, REGISTRY[key].w) }];
     });
   }, [zTop]);
-  const close = useCallback((id) => setWindows((ws) => ws.filter((w) => w.id !== id)), []);
-  const minimize = useCallback((id) => {
+  const close = useCallback((id) => flyOut(id, iconOf(id), () => setWindows((ws) => ws.filter((w) => w.id !== id))), []);
+  const minimize = useCallback((id) => flyOut(id, taskOf(id), () => {
     setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, minimized: true } : w)));
     setActive((a) => (a === id ? null : a));
-  }, []);
+  }), []);
   const focus = useCallback((id) => {
     setActive(id);
     setZTop((z) => { const nz = z + 1; setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, z: nz, minimized: false } : w))); return nz; });
@@ -893,50 +904,9 @@ export default function App() {
   const NAV = [["about", "About"], ["experience", "Work"], ["projects", "Projects"], ["features", "Features"], ["terminal", "Skills"]];
 
   return (
-    <div onPointerDown={() => startOpen && setStartOpen(false)}
+    <div className={booting ? "is-booting" : undefined} onPointerDown={() => startOpen && setStartOpen(false)}
       style={{ position: "relative", width: "100%", height: "100vh", overflow: "clip", backgroundColor: TAN, backgroundImage: GRAIN, fontFamily: "'Space Grotesk', ui-sans-serif, sans-serif" }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
-        body{margin:0;}
-        .display{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-0.01em;}
-        .mono{font-family:'JetBrains Mono',ui-monospace,monospace;}
-        .select-none{user-select:none;-webkit-user-select:none;}
-        .nb-btn{transition:none;cursor:pointer;}
-        .nb-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 #000 !important;}
-        .nb-ctrl{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;line-height:0;border:2px solid #000;background:#fff;color:#000;cursor:pointer;}
-        .nb-ctrl svg{display:block;}
-        .nb-ctrl:active{transform:translate(1px,1px);}
-        .dicon{cursor:pointer;transition:transform .08s;}
-        .dicon:hover{transform:translateY(-2px);}
-        .dicon:active{transform:translate(1px,2px);}
-        .card3d{transition:transform .08s,box-shadow .08s;}
-        .card3d:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 ${ORANGE};}
-        .navlink{cursor:pointer;background:none;border:none;font-weight:700;font-size:15px;color:#1a1a1a;padding:4px 2px;font-family:'Space Grotesk',sans-serif;}
-        .navlink:hover{color:${ORANGE};}
-        .tip{position:relative;}
-        .tip-bubble{position:absolute;left:0;bottom:140%;width:230px;background:#FFFCC8;color:#000;border:2px solid #000;box-shadow:4px 4px 0 #000;padding:7px 9px;font-size:11px;line-height:1.45;opacity:0;visibility:hidden;transition:opacity .1s;z-index:9999;pointer-events:none;}
-        .tip:hover .tip-bubble{opacity:1;visibility:visible;}
-        .tip-bubble::after{content:'';position:absolute;left:14px;top:100%;border:7px solid transparent;border-top-color:#000;}
-        .slink{display:flex;align-items:center;gap:10px;padding:9px 12px;border:2px solid #000;background:#fff;font-family:'JetBrains Mono',monospace;font-size:12.5px;text-decoration:none;color:#000;cursor:pointer;}
-        .slink:hover{background:${ORANGE};color:#fff;}
-        .slink:active{transform:translate(2px,2px);}
-        ::-webkit-scrollbar{width:12px;height:12px;}
-        ::-webkit-scrollbar-thumb{background:#000;border:2px solid ${TAN};}
-        ::-webkit-scrollbar-track{background:#cdc3a8;}
-        input::placeholder{color:#666;}
-        .iso-wrap{position:absolute;right:1%;bottom:48px;width:46%;max-width:640px;z-index:0;pointer-events:none;}
-        .hero{position:absolute;left:9%;top:30%;max-width:440px;z-index:1;}
-        @media (max-width:980px){ .iso-wrap{opacity:.5;width:60%;right:-6%;} .hero{left:120px;top:78px;max-width:60%;} }
-        /* short screens: icons wrap to a second column, so move the hero clear of it */
-        @media (min-width:641px) and (max-height:800px){ .hero{left:200px;top:max(78px,18%);} }
-        @media (max-width:640px){
-          .iso-wrap{display:none;} .nav-extra{display:none !important;}
-          .dicons{left:0 !important;right:0;flex-direction:row !important;justify-content:center;max-height:none !important;row-gap:10px !important;}
-          .hero{left:6%;right:6%;top:256px;max-width:none;text-align:center;}
-          .hero h1{font-size:36px !important;} .hero p{margin-left:auto;margin-right:auto;} .hero-cta{justify-content:center;}
-        }
-        @media (max-width:640px) and (max-height:700px){ .hero{top:240px;} .hero h1{font-size:29px !important;margin-top:8px !important;} .hero p{font-size:13.5px !important;line-height:1.45 !important;margin-top:8px !important;} .hero-cta{margin-top:10px !important;} }
-      `}</style>
+      {booting && <Boot onDone={endBoot} />}
 
       {/* ============================= TOP NAV ============================= */}
       <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 56, display: "flex", alignItems: "center", gap: 18, padding: "0 16px", borderBottom: "3px solid #000", background: "rgba(243,240,232,0.92)", backdropFilter: "blur(2px)", zIndex: 9600 }}>
@@ -950,46 +920,46 @@ export default function App() {
           {NAV.map(([k, label]) => <button key={k} className="navlink" onClick={() => open(k)}>{label}</button>)}
         </div>
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
-          <button className="nb-btn select-none" onClick={() => open("contact")} style={{ background: ORANGE, color: "#fff", border: "2px solid #000", padding: "8px 14px", fontWeight: 800, boxShadow: "3px 3px 0 #000", fontFamily: "'Bricolage Grotesque',sans-serif", display: "flex", alignItems: "center", gap: 6 }}>
+          <button className="nb-btn select-none" onClick={() => open("contact")} style={{ background: ORANGE, color: "#000", border: "2px solid #000", padding: "8px 14px", fontWeight: 800, boxShadow: "3px 3px 0 #000", fontFamily: "'Bricolage Grotesque',sans-serif", display: "flex", alignItems: "center", gap: 6 }}>
             Hire me <ArrowUpRight size={15} strokeWidth={2.6} />
           </button>
-          <button className="nb-ctrl" style={{ width: 30, height: 30 }} onClick={() => open("terminal")}><Search size={15} /></button>
-          <button className="nb-ctrl" style={{ width: 30, height: 30 }} onClick={() => open("about")}><HelpCircle size={15} /></button>
+          <button className="nb-ctrl" aria-label="Open terminal" style={{ width: 30, height: 30 }} onClick={() => open("terminal")}><Search size={15} /></button>
+          <button className="nb-ctrl" aria-label="About this site" style={{ width: 30, height: 30 }} onClick={() => open("about")}><HelpCircle size={15} /></button>
         </div>
       </div>
 
       {/* ========================= HERO (wallpaper) ======================= */}
       <div className="hero">
-        <span className="mono" style={{ display: "inline-block", background: "#000", color: ORANGE, fontSize: 12, padding: "3px 8px", border: "2px solid #000" }}>● online · open to work</span>
-        <h1 className="display" style={{ fontSize: 46, lineHeight: 1.02, margin: "14px 0 0" }}>Hi, I’m Ankush.<br />I build <span style={{ color: ORANGE }}>full-stack</span><br />+ AI products.</h1>
-        <p style={{ fontSize: 15.5, lineHeight: 1.55, marginTop: 14, maxWidth: 400, color: "#2a2a2a" }}>
+        <span className="mono rise" style={{ display: "inline-block", background: "#000", color: "#fff", fontSize: 12, padding: "5px 10px" }}><span className="status-dot" />online · open to work</span>
+        <h1 className="display rise" style={{ "--i": 1 }}>Hi, I’m Ankush.<br />I build <span className="marker">full-stack</span><br />+ AI products.</h1>
+        <p className="rise" style={{ "--i": 2, fontSize: 15.5, lineHeight: 1.55, marginTop: 16, color: "#2a2a2a" }}>
           I build full-stack SaaS products, APIs, and automation workflows for healthcare, communications, and data-heavy products. For 3+ years I&apos;ve shipped these systems end-to-end in JS/TS, Go &amp; Python on AWS &amp; Azure.
         </p>
-        <div className="hero-cta" style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
+        <div className="hero-cta rise" style={{ "--i": 3, display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
           <button className="nb-btn" onClick={() => open("projects")} style={{ background: "#000", color: "#fff", border: "3px solid #000", padding: "10px 16px", fontWeight: 800, boxShadow: "4px 4px 0 " + ORANGE, fontFamily: "'Bricolage Grotesque',sans-serif" }}>View my work →</button>
           <button className="nb-btn" onClick={() => open("contact")} style={{ background: "#fff", color: "#000", border: "3px solid #000", padding: "10px 16px", fontWeight: 800, boxShadow: "4px 4px 0 #000", fontFamily: "'Bricolage Grotesque',sans-serif" }}>Get in touch</button>
         </div>
       </div>
 
       {/* isometric scene */}
-      <div className="iso-wrap"><IsoScene /></div>
+      <div className="iso-wrap"><Scene onOpen={open} /></div>
 
       {/* ============================ DESKTOP ICONS ======================= */}
       <div className="dicons" style={{ position: "absolute", top: 72, left: 14, display: "flex", flexDirection: "column", flexWrap: "wrap", alignContent: "flex-start", maxHeight: "calc(100vh - 140px)", columnGap: 6, rowGap: 16, zIndex: 2 }}>
-        {DESKTOP_ICONS.map(({ key, label, Art }) => (
-          <button key={key} className="dicon select-none" onClick={() => open(key)} style={{ background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", width: 80, gap: 4 }}>
+        {DESKTOP_ICONS.map(({ key, label, Art }, i) => (
+          <button key={key} data-icon={key} className="dicon rise select-none" onClick={() => open(key)} style={{ "--i": i, background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", width: 80, gap: 4 }}>
             <Art />
-            <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: "#222", background: "rgba(255,255,255,0.6)", padding: "1px 5px", borderRadius: 3, textAlign: "center", lineHeight: 1.2 }}>{label}</span>
+            <span className="dicon-label mono">{label}</span>
           </button>
         ))}
       </div>
 
       {/* ============================== WINDOWS =========================== */}
-      {windows.map((w) => w.minimized ? null : <Win key={w.id} win={w} active={active === w.id} onClose={close} onMinimize={minimize} onFocus={focus} onDragStart={onDragStart} />)}
+      {windows.map((w) => <Win key={w.id} win={w} active={active === w.id} onClose={close} onMinimize={minimize} onFocus={focus} onDragStart={onDragStart} />)}
 
       {/* ============================ START MENU ========================== */}
       {startOpen && (
-        <div onPointerDown={(e) => e.stopPropagation()} style={{ position: "absolute", left: 8, bottom: 50, width: 290, display: "flex", border: "3px solid #000", boxShadow: "8px 8px 0 #000", zIndex: 9000, background: "#fff" }}>
+        <div className="start-menu" onPointerDown={(e) => e.stopPropagation()} style={{ position: "absolute", left: 8, bottom: 50, width: 290, display: "flex", border: "3px solid #000", boxShadow: "8px 8px 0 #000", zIndex: 9000, background: "#fff" }}>
           <div className="display" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", background: "#000", color: ORANGE, fontSize: 22, padding: "10px 4px", letterSpacing: "0.1em", textAlign: "center" }}>ANKUSH·OS</div>
           <div style={{ flex: 1, padding: 10 }}>
             <MenuHead label="ACHIEVEMENTS" />
@@ -1007,12 +977,12 @@ export default function App() {
       {/* ============================== TASKBAR =========================== */}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 44, display: "flex", alignItems: "center", gap: 8, padding: "0 8px", background: "#e7e3d6", borderTop: "3px solid #000", zIndex: 9500 }}>
         <button className="nb-btn select-none" onPointerDown={(e) => e.stopPropagation()} onClick={() => setStartOpen((s) => !s)}
-          style={{ display: "flex", alignItems: "center", gap: 8, background: startOpen ? "#000" : ORANGE, color: "#fff", border: "2px solid #000", padding: "5px 12px", fontWeight: 800, boxShadow: "3px 3px 0 #000", fontFamily: "'Bricolage Grotesque',sans-serif" }}>
+          style={{ display: "flex", alignItems: "center", gap: 8, background: startOpen ? "#000" : ORANGE, color: startOpen ? "#fff" : "#000", border: "2px solid #000", padding: "5px 12px", fontWeight: 800, boxShadow: "3px 3px 0 #000", fontFamily: "'Bricolage Grotesque',sans-serif" }}>
           <Cpu size={16} strokeWidth={2.5} /> Ankush
         </button>
         <div style={{ display: "flex", gap: 6, flex: 1, overflow: "hidden" }}>
           {windows.map((w) => (
-            <button key={w.id} className="mono select-none" onClick={() => (active === w.id && !w.minimized ? minimize(w.id) : focus(w.id))}
+            <button key={w.id} data-task={w.id} className="task mono select-none" onClick={() => (active === w.id && !w.minimized ? minimize(w.id) : focus(w.id))}
               style={{ display: "flex", alignItems: "center", gap: 6, maxWidth: 150, border: "2px solid #000", background: active === w.id && !w.minimized ? "#fff" : "#cfcabb", padding: "4px 8px", fontSize: 11, fontWeight: 700, boxShadow: active === w.id && !w.minimized ? "2px 2px 0 #000" : "none", cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", opacity: w.minimized ? 0.6 : 1 }}>
               <w.icon size={13} /> {w.title}
             </button>
@@ -1025,14 +995,14 @@ export default function App() {
 }
 
 function MenuHead({ label }) {
-  return <div className="mono" style={{ fontSize: 10, fontWeight: 700, color: "#999", letterSpacing: "0.1em", margin: "4px 0 7px" }}>{label}</div>;
+  return <div className="mono" style={{ fontSize: 10, fontWeight: 700, color: "#666", letterSpacing: "0.1em", margin: "4px 0 7px" }}>{label}</div>;
 }
 function MenuItem({ icon: Icon, a, b }) {
   return (
     <div className="slink" style={{ marginBottom: 7, cursor: "default" }}>
       <Icon size={16} color={ORANGE} />
       <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
-        <b style={{ fontSize: 12 }}>{a}</b><span style={{ fontSize: 10, color: "#888" }}>{b}</span>
+        <b style={{ fontSize: 12 }}>{a}</b><span style={{ fontSize: 10, color: "#666" }}>{b}</span>
       </span>
     </div>
   );
