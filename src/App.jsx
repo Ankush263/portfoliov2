@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import Scene from "./Scene.jsx";
 import Boot from "./Boot.jsx";
+import Palette from "./Palette.jsx";
+import VoiceDemo from "./VoiceDemo.jsx";
 import "./App.css";
 
 const Github = ({ size = 16 }) => (
@@ -132,6 +134,14 @@ function IcContact() {
       <rect x="5" y="9" width="30" height="23" rx="3" fill="#fff" stroke="#000" strokeWidth={SW} />
       <path d="M6 11 L20 23 L34 11" fill="none" stroke="#000" strokeWidth={SW} strokeLinejoin="round" />
       <circle cx="31" cy="11" r="5" fill={ORANGE} stroke="#000" strokeWidth="2" />
+    </svg>
+  );
+}
+function IcVoice() {
+  return (
+    <svg viewBox="0 0 40 40" width="44" height="44">
+      <path d="M5 6 h30 v22 h-16 l-7 7 v-7 h-7 z" fill="#FFE0CC" stroke="#000" strokeWidth={SW} strokeLinejoin="round" />
+      {[[11, 4], [15.5, 10], [20, 14], [24.5, 8], [29, 5]].map(([x, h]) => <line key={x} x1={x} x2={x} y1={17 - h / 2} y2={17 + h / 2} stroke={ORANGE} strokeWidth="2.8" strokeLinecap="round" />)}
     </svg>
   );
 }
@@ -365,14 +375,15 @@ function CaseList({ items }) {
     </ul>
   );
 }
-function ProjectsBody() {
-  const [name, setName] = useState(PROJECTS[0].name);
-  const p = PROJECTS.find((x) => x.name === name);
+const slug = (name) => name.toLowerCase().replace(/\W+/g, "-");
+function ProjectsBody({ project, onPick }) {
+  const p = PROJECTS.find((x) => slug(x.name) === project);
+  const name = p.name;
   return (
     <div>
       <div className="ptabs">
         {PROJECTS.map((x) => (
-          <button key={x.name} className="ptab display" aria-pressed={x.name === name} onClick={() => setName(x.name)}>{x.name}</button>
+          <button key={x.name} className="ptab display" aria-pressed={x.name === name} onClick={() => onPick(slug(x.name))}>{x.name}</button>
         ))}
       </div>
       {/* keyed, so switching project replays the entrance and folds the details */}
@@ -401,7 +412,7 @@ function ProjectsBody() {
 
 /* ------------------------------ Features window --------------------------- */
 const FEATURES = [
-  { icon: Bot, color: "#E11D48", title: "AI voice agents for patient calls", org: "Circle Health", tags: ["GPT", "Voice AI", "Booking"],
+  { icon: Bot, demo: "#voice", color: "#E11D48", title: "AI voice agents for patient calls", org: "Circle Health", tags: ["GPT", "Voice AI", "Booking"],
     blurb: "GPT-powered voice agents that call patients, collect consent, conduct condition-based follow-ups, and book consultations based on what each patient needs." },
   { icon: CalendarClock, color: "#CA8A04", title: "AI lead-assignment scheduler", org: "Circle Health", tags: ["GPT", "Scheduling", "Automation"],
     blurb: "Uses GPT to allocate leads to telecallers based on personalized prompts, availability, and leave schedules." },
@@ -434,6 +445,7 @@ function FeaturesBody() {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {f.tags.map((t) => <span key={t} className="mono" style={{ fontSize: 11, border: "2px solid #000", padding: "1px 6px", background: "#f3f4f6" }}>{t}</span>)}
             </div>
+            {f.demo && <a className="try-demo" href={f.demo}>Play the scripted demo</a>}
           </div>
         </div>
       ))}
@@ -772,7 +784,7 @@ function placeWindow(slot, w) {
 /* Windows grow out of (and shrink back into) the icon or taskbar button they belong to. */
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function flyFrames(el, target) {
-  const a = el.getBoundingClientRect(), b = target?.getBoundingClientRect();
+  const a = el.getBoundingClientRect(), b = target?.getClientRects()[0]; // none if hidden
   const dx = b ? b.left + b.width / 2 - (a.left + a.width / 2) : 0;
   const dy = b ? b.top + b.height / 2 - (a.top + a.height / 2) : 30;
   return [{ transform: `translate(${dx}px, ${dy}px) scale(${b ? 0.08 : 0.9})`, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: "none", opacity: 1 }];
@@ -826,10 +838,11 @@ function Win({ win, active, onClose, onMinimize, onFocus, onDragStart }) {
 const REGISTRY = {
   about:      { title: "About.txt",         icon: User,           w: 420, body: <AboutBody /> },
   resume:     { title: "Resume.pdf",         icon: FileText,       w: 580, body: <ResumeBody /> },
-  projects:   { title: "Projects",           icon: Folder,         w: 600, body: <ProjectsBody /> },
+  projects:   { title: "Projects",           icon: Folder,         w: 600, body: null /* rendered by App, which owns the selected project */ },
   experience: { title: "Experience.log",     icon: Briefcase,      w: 560, body: <ExperienceBody /> },
   features:   { title: "Features.app",       icon: Sparkles,       w: 600, body: <FeaturesBody /> },
   integrations: { title: "Integrations.api",  icon: Webhook,        w: 600, body: <IntegrationsBody /> },
+  voice:      { title: "Voice agent.demo",  icon: Mic,            w: 540, body: <VoiceDemo /> },
   terminal:   { title: "skills — terminal",  icon: TerminalSquare, w: 540, body: <TerminalBody /> },
   contact:    { title: "Contact",            icon: Mail,           w: 440, body: <ContactBody /> },
 };
@@ -839,21 +852,60 @@ const DESKTOP_ICONS = [
   { key: "projects", label: "Projects", Art: IcProjects },
   { key: "features", label: "Features.app", Art: IcFeatures },
   { key: "integrations", label: "Integrations", Art: IcIntegrations },
+  { key: "voice", label: "Voice demo", Art: IcVoice },
   { key: "experience", label: "Experience", Art: IcExperience },
   { key: "terminal", label: "Skills", Art: IcTerminal },
   { key: "contact", label: "Talk to me", Art: IcContact },
 ];
 
+/* Routes: "#resume" opens a window, "#projects/wacomm" opens Projects on that tab. */
+function parseRoute(hash) {
+  const [key, sub] = hash.replace(/^#/, "").split("/");
+  if (!Object.hasOwn(REGISTRY, key)) return null;
+  return { key, project: key === "projects" && PROJECTS.some((p) => slug(p.name) === sub) ? sub : undefined };
+}
+const makeWindow = (key, slot, z) => ({ key, id: key, ...REGISTRY[key], minimized: false, z, slot, ...placeWindow(slot, REGISTRY[key].w) });
+
+/* Everything the command palette can find. searchOnly items stay out of the untyped list. */
+const PALETTE_ITEMS = (() => {
+  const link = (label, icon, url) => ({ label, hint: "link", icon, run: () => { window.open(url, "_blank", "noopener"); } });
+  const skills = [...DEPS.map(([n]) => n), ...DEVOPS.map(([n]) => n), ...AWS.map(([n]) => `aws ${n}`)];
+  return [
+    ...PROJECTS.map((p) => ({ label: p.name, hint: "project", icon: Folder, words: `${p.tag} ${p.stack.join(" ")}`, run: (open) => open("projects", slug(p.name)) })),
+    { label: "Voice agent demo", hint: "demo", icon: Mic, words: "ai call patient play", run: (open) => open("voice") },
+    { label: "Copy email address", hint: "action", icon: Copy, words: PROFILE.email, run: async () => {
+      try { await navigator.clipboard.writeText(PROFILE.email); return `Copied ${PROFILE.email}`; } catch { return `Couldn’t copy. It’s ${PROFILE.email}`; }
+    } },
+    { label: "Download résumé", hint: "action", icon: Download, words: "resume cv pdf", run: downloadResume },
+    { label: "About me", hint: "window", icon: User, run: (open) => open("about") },
+    { label: "Work experience", hint: "window", icon: Briefcase, words: "career jobs", run: (open) => open("experience") },
+    { label: "Résumé", hint: "window", icon: FileText, words: "resume cv", run: (open) => open("resume") },
+    { label: "Features I’ve shipped", hint: "window", icon: Sparkles, run: (open) => open("features") },
+    { label: "Integrations", hint: "window", icon: Webhook, words: "api webhooks", run: (open) => open("integrations") },
+    { label: "Skills terminal", hint: "window", icon: TerminalSquare, run: (open) => open("terminal") },
+    { label: "Contact", hint: "window", icon: Mail, words: "hire email phone", run: (open) => open("contact") },
+    link("GitHub", Github, PROFILE.github), link("LinkedIn", Linkedin, PROFILE.linkedin), link("X / Twitter", Twitter, PROFILE.twitter),
+    ...FEATURES.map((f) => ({ label: f.title, hint: "feature", icon: f.icon, words: `${f.org} ${f.tags.join(" ")}`, searchOnly: true, run: (open) => open("features") })),
+    ...INTEGRATIONS.flatMap((g) => g.items.map((it) => ({ label: it.name, hint: "integration", icon: Webhook, words: `${g.group} ${it.proto}`, searchOnly: true, run: (open) => open("integrations") }))),
+    ...skills.map((n) => ({ label: n, hint: "skill", icon: TerminalSquare, searchOnly: true, run: (open) => open("terminal") })),
+  ];
+})();
+const MOD_K = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+
 function shouldBoot() {
-  if (calm()) return false;
+  if (calm() || parseRoute(location.hash)) return false; // direct links go straight to the content
   try { return !sessionStorage.getItem("booted"); } catch { return true; }
 }
 
 /* --------------------------------- App ----------------------------------- */
 export default function App() {
-  const [windows, setWindows] = useState([]);
-  const [zTop, setZTop] = useState(20);
-  const [active, setActive] = useState(null);
+  const [linked] = useState(() => parseRoute(location.hash)); // window named in the URL on arrival
+  const [windows, setWindows] = useState(() => (linked ? [makeWindow(linked.key, 0, 20)] : []));
+  const [active, setActive] = useState(linked?.key ?? null);
+  const [project, setProject] = useState(linked?.project ?? slug(PROJECTS[0].name));
+  const [searching, setSearching] = useState(false);
+  const zTop = useRef(20);
+  const nav = useRef({ i: 0, route: linked ? location.hash.slice(1) : null }); // mirrors history.state
   const [startOpen, setStartOpen] = useState(false);
   const [clock, setClock] = useState("");
   const [booting, setBooting] = useState(shouldBoot);
@@ -868,25 +920,66 @@ export default function App() {
     tick(); const id = setInterval(tick, 1000); return () => clearInterval(id);
   }, []);
 
-  const open = useCallback((key) => {
+  /* Bring a window to the front, creating or restoring it if needed. */
+  const raise = useCallback((key) => {
+    const z = ++zTop.current;
     setStartOpen(false);
+    setActive(key);
     setWindows((ws) => {
-      const existing = ws.find((w) => w.key === key);
-      const nz = zTop + 1; setZTop(nz); setActive(key);
-      if (existing) return ws.map((w) => (w.key === key ? { ...w, z: nz, minimized: false } : w));
+      if (ws.some((w) => w.key === key)) return ws.map((w) => (w.key === key ? { ...w, z, minimized: false } : w));
       let slot = 0;
       while (ws.some((w) => w.slot === slot)) slot++;
-      return [...ws, { key, id: key, ...REGISTRY[key], z: nz, slot, ...placeWindow(slot, REGISTRY[key].w) }];
+      return [...ws, makeWindow(key, slot, z)];
     });
-  }, [zTop]);
-  const close = useCallback((id) => flyOut(id, iconOf(id), () => setWindows((ws) => ws.filter((w) => w.id !== id))), []);
-  const minimize = useCallback((id) => flyOut(id, taskOf(id), () => {
-    setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, minimized: true } : w)));
-    setActive((a) => (a === id ? null : a));
-  }), []);
-  const focus = useCallback((id) => {
-    setActive(id);
-    setZTop((z) => { const nz = z + 1; setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, z: nz, minimized: false } : w))); return nz; });
+  }, []);
+  const drop = useCallback((id) => flyOut(id, iconOf(id), () => setWindows((ws) => ws.filter((w) => w.id !== id))), []);
+
+  /* The URL follows the front window. Opening adds a history entry, so Back closes it again. */
+  const go = useCallback((route, push) => {
+    if (nav.current.route === route) return;
+    nav.current = { i: nav.current.i + (push ? 1 : 0), route };
+    history[push ? "pushState" : "replaceState"](nav.current, "", route ? `#${route}` : location.pathname + location.search);
+  }, []);
+  const routeOf = (key, proj = project) => (key === "projects" ? `projects/${proj}` : key);
+
+  const open = (key, proj = project) => { setProject(proj); raise(key); go(routeOf(key, proj), true); };
+  const focus = (id) => { raise(id); go(routeOf(id), false); };
+  const pickProject = (proj) => { setProject(proj); go(routeOf("projects", proj), false); };
+  /* After a window leaves, the next one down takes over. */
+  const yieldFrom = (id) => {
+    const next = windows.filter((w) => w.id !== id && !w.minimized).sort((a, b) => b.z - a.z)[0];
+    setActive(next?.id ?? null);
+    go(next ? routeOf(next.id) : null, false);
+  };
+  const close = (id) => { drop(id); yieldFrom(id); };
+  const minimize = (id) => {
+    flyOut(id, taskOf(id), () => setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, minimized: true } : w))));
+    yieldFrom(id);
+  };
+
+  useEffect(() => { history.replaceState(nav.current, ""); }, []);
+  /* Back, Forward, in-page #links and hand-edited hashes all arrive here. */
+  useEffect(() => {
+    const onPop = (e) => {
+      const prev = nav.current, target = parseRoute(location.hash);
+      nav.current = { i: e.state?.i ?? prev.i + 1, route: target ? location.hash.slice(1) : null };
+      if (!e.state) history.replaceState(nav.current, "");
+      if (!target) { windows.forEach((w) => drop(w.id)); setActive(null); return; }
+      const left = prev.route?.split("/")[0];
+      if (nav.current.i < prev.i && left && left !== target.key) drop(left);
+      if (target.project) setProject(target.project);
+      raise(target.key);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [windows, drop, raise]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); setSearching(true); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const onMove = useCallback((e) => {
@@ -907,6 +1000,7 @@ export default function App() {
     <div className={booting ? "is-booting" : undefined} onPointerDown={() => startOpen && setStartOpen(false)}
       style={{ position: "relative", width: "100%", height: "100vh", overflow: "clip", backgroundColor: TAN, backgroundImage: GRAIN, fontFamily: "'Space Grotesk', ui-sans-serif, sans-serif" }}>
       {booting && <Boot onDone={endBoot} />}
+      {searching && <Palette items={PALETTE_ITEMS} onOpen={open} onClose={() => setSearching(false)} />}
 
       {/* ============================= TOP NAV ============================= */}
       <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 56, display: "flex", alignItems: "center", gap: 18, padding: "0 16px", borderBottom: "3px solid #000", background: "rgba(243,240,232,0.92)", backdropFilter: "blur(2px)", zIndex: 9600 }}>
@@ -923,7 +1017,7 @@ export default function App() {
           <button className="nb-btn select-none" onClick={() => open("contact")} style={{ background: ORANGE, color: "#000", border: "2px solid #000", padding: "8px 14px", fontWeight: 800, boxShadow: "3px 3px 0 #000", fontFamily: "'Bricolage Grotesque',sans-serif", display: "flex", alignItems: "center", gap: 6 }}>
             Hire me <ArrowUpRight size={15} strokeWidth={2.6} />
           </button>
-          <button className="nb-ctrl" aria-label="Open terminal" style={{ width: 30, height: 30 }} onClick={() => open("terminal")}><Search size={15} /></button>
+          <button className="search-btn" aria-label="Search this site" title={`Search (${MOD_K})`} onClick={() => setSearching(true)}><Search size={15} strokeWidth={2.6} /><kbd className="mono" style={{ fontSize: 11, fontWeight: 700 }}>{MOD_K}</kbd></button>
           <button className="nb-ctrl" aria-label="About this site" style={{ width: 30, height: 30 }} onClick={() => open("about")}><HelpCircle size={15} /></button>
         </div>
       </div>
@@ -955,7 +1049,7 @@ export default function App() {
       </div>
 
       {/* ============================== WINDOWS =========================== */}
-      {windows.map((w) => <Win key={w.id} win={w} active={active === w.id} onClose={close} onMinimize={minimize} onFocus={focus} onDragStart={onDragStart} />)}
+      {windows.map((w) => <Win key={w.id} win={w.key === "projects" ? { ...w, body: <ProjectsBody project={project} onPick={pickProject} /> } : w} active={active === w.id} onClose={close} onMinimize={minimize} onFocus={focus} onDragStart={onDragStart} />)}
 
       {/* ============================ START MENU ========================== */}
       {startOpen && (

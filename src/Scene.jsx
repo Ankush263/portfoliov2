@@ -184,7 +184,7 @@ export default function Scene({ onOpen }) {
           <Tree x={7} y={3.9} i={4} />
           <Tree x={0.5} y={7} i={5} />
 
-          <Building i={3} at={[P(1.6, 5.7)[0], P(1.6, 5.7)[1] - 160]} label="voice agents" onClick={() => onOpen("features")}>
+          <Building i={3} at={[P(1.6, 5.7)[0], P(1.6, 5.7)[1] - 160]} label="voice agents" onClick={() => onOpen("voice")}>
             <g className="phone">
               <Box x={1.4} y={5} w={0.35} d={1.5} h={2.7} t="#4a4a4a" l="#161616" r="#2b2b2b" />
               <polygon points={faceR(1.75, 5.14, 6.36, 0.3, 2.5)} fill="#FFF4E6" stroke={INK} strokeWidth="1.5" />
