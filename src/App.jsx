@@ -541,7 +541,11 @@ function TerminalBody() {
   const [history, setHistory] = useState([{ t: "out", v: "ankush@web-os:~$ cat skills.lock" }, { t: "out", v: "resolving dependency graph ..." }]);
   const [input, setInput] = useState("");
   const endRef = useRef(null);
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); }, [history]);
+  // Scroll only this window's body: scrollIntoView would also scroll the desktop behind it.
+  useEffect(() => {
+    const body = endRef.current?.closest(".win-body");
+    if (body && history.some((l) => l.t === "cmd")) body.scrollTop = body.scrollHeight;
+  }, [history]);
   const run = (raw) => {
     const cmd = raw.trim().toLowerCase();
     const push = (lines) => setHistory((h) => [...h, { t: "cmd", v: `ankush@web-os:~$ ${raw}` }, ...lines.map((v) => ({ t: "out", v }))]);
@@ -784,12 +788,25 @@ function ContactBody() {
 }
 
 /* ------------------------------ Window shell ------------------------------ */
+const NAV_H = 56;
+const TASKBAR_H = 44;
+const CASCADE = 5; // windows per diagonal before starting a new one further right
+
+/* Where the window in a given cascade slot opens, kept inside the viewport. */
+function placeWindow(slot, w) {
+  const vw = window.innerWidth, mobile = vw < 768;
+  const step = slot % CASCADE, run = Math.floor(slot / CASCADE);
+  const x = (mobile ? 8 : 150) + step * (mobile ? 14 : 36) + run * 220;
+  const y = (mobile ? 70 : 72) + step * 36;
+  return { x: Math.max(8, Math.min(x, vw - w - 22)), y, openY: y };
+}
+
 function Win({ win, active, onClose, onMinimize, onFocus, onDragStart }) {
   return (
     <div onPointerDown={() => onFocus(win.id)}
-      style={{ position: "absolute", left: win.x, top: win.y, width: win.w, maxWidth: "calc(100vw - 16px)", zIndex: win.z, background: "#fff", border: "3px solid #000", boxShadow: active ? "8px 8px 0 #000" : "4px 4px 0 rgba(0,0,0,0.45)" }}>
+      style={{ position: "absolute", left: win.x, top: win.y, width: win.w, maxWidth: "calc(100vw - 22px)", maxHeight: `max(180px, calc(100vh - ${win.openY + TASKBAR_H + 22}px))`, display: "flex", flexDirection: "column", zIndex: win.z, background: "#fff", border: "3px solid #000", boxShadow: active ? "8px 8px 0 #000" : "4px 4px 0 rgba(0,0,0,0.45)" }}>
       <div onPointerDown={(e) => onDragStart(e, win.id)} className="mono select-none"
-        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderBottom: "3px solid #000", cursor: "grab", background: active ? ORANGE : "#d4d4d4", color: active ? "#fff" : "#555", fontWeight: 700, fontSize: 13 }}>
+        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0, padding: "6px 8px", borderBottom: "3px solid #000", cursor: "grab", background: active ? ORANGE : "#d4d4d4", color: active ? "#fff" : "#555", fontWeight: 700, fontSize: 13 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 8, overflow: "hidden" }}>
           <win.icon size={15} strokeWidth={2.5} />
           <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{win.title}</span>
@@ -799,7 +816,7 @@ function Win({ win, active, onClose, onMinimize, onFocus, onDragStart }) {
           <button className="nb-ctrl" onPointerDown={(e) => e.stopPropagation()} onClick={() => onClose(win.id)}><X size={13} strokeWidth={3} /></button>
         </span>
       </div>
-      <div style={{ maxHeight: "calc(100vh - 170px)", overflowY: "auto" }}>{win.body}</div>
+      <div className="win-body" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>{win.body}</div>
     </div>
   );
 }
@@ -845,10 +862,10 @@ export default function App() {
     setWindows((ws) => {
       const existing = ws.find((w) => w.key === key);
       const nz = zTop + 1; setZTop(nz); setActive(key);
-      if (existing) return ws.map((w) => (w.key === key ? { ...w, z: nz } : w));
-      const mobile = typeof window !== "undefined" && window.innerWidth < 768;
-      const off = ws.length * (mobile ? 14 : 28);
-      return [...ws, { key, id: key, ...REGISTRY[key], z: nz, x: (mobile ? 8 : 150) + off, y: (mobile ? 70 : 80) + off }];
+      if (existing) return ws.map((w) => (w.key === key ? { ...w, z: nz, minimized: false } : w));
+      let slot = 0;
+      while (ws.some((w) => w.slot === slot)) slot++;
+      return [...ws, { key, id: key, ...REGISTRY[key], z: nz, slot, ...placeWindow(slot, REGISTRY[key].w) }];
     });
   }, [zTop]);
   const close = useCallback((id) => setWindows((ws) => ws.filter((w) => w.id !== id)), []);
@@ -863,7 +880,7 @@ export default function App() {
 
   const onMove = useCallback((e) => {
     const d = drag.current; if (!d) return;
-    const nx = d.ox + (e.clientX - d.sx), ny = Math.max(56, d.oy + (e.clientY - d.sy)), vw = window.innerWidth;
+    const nx = d.ox + (e.clientX - d.sx), ny = Math.min(Math.max(NAV_H, d.oy + (e.clientY - d.sy)), window.innerHeight - TASKBAR_H - 40), vw = window.innerWidth;
     setWindows((ws) => ws.map((w) => (w.id === d.id ? { ...w, x: Math.min(Math.max(nx, -w.w + 80), vw - 60), y: ny } : w)));
   }, []);
   const onUp = useCallback(() => { drag.current = null; window.removeEventListener("pointermove", onMove); }, [onMove]);
@@ -877,7 +894,7 @@ export default function App() {
 
   return (
     <div onPointerDown={() => startOpen && setStartOpen(false)}
-      style={{ position: "relative", width: "100%", height: "100vh", overflow: "hidden", backgroundColor: TAN, backgroundImage: GRAIN, fontFamily: "'Space Grotesk', ui-sans-serif, sans-serif" }}>
+      style={{ position: "relative", width: "100%", height: "100vh", overflow: "clip", backgroundColor: TAN, backgroundImage: GRAIN, fontFamily: "'Space Grotesk', ui-sans-serif, sans-serif" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
         body{margin:0;}
