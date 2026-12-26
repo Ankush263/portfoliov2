@@ -7,6 +7,7 @@ import {
   Trophy, Award, GitPullRequest, Cpu, ChevronRight,
   Mail, Phone, MapPin, Download, Search, HelpCircle, MessageCircle, Mic,
   ScanLine, ShoppingCart, ArrowUpRight, Copy, GraduationCap, Webhook,
+  Bot, CalendarClock,
 } from "lucide-react";
 
 const Github = ({ size = 16 }) => (
@@ -40,9 +41,15 @@ const PROFILE = {
   twitter: "https://x.com/AnkushBanik8",
 };
 
-/* Google Doc → direct PDF export (downloads instead of opening the editor) */
-const RESUME_DOC_ID = "1umrRyPxD_2AmYVOFr1ev21arWagp8i1dugLewwC7DqE";
-const RESUME_PDF_URL = `https://docs.google.com/document/d/${RESUME_DOC_ID}/export?format=pdf`;
+/* Résumé PDF, served from public/. To update it, replace that file and the RESUME_* data below. */
+const RESUME_FILE = "Ankush_Banik_Resume.pdf";
+const RESUME_PDF_URL = `/${RESUME_FILE}`;
+const downloadResume = () => {
+  const a = document.createElement("a");
+  a.href = RESUME_PDF_URL;
+  a.download = RESUME_FILE;
+  a.click();
+};
 
 /* paper-grain texture as a data URI (built in JS to avoid encoding headaches) */
 const GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
@@ -240,7 +247,8 @@ function AboutBody() {
       </p>
       <p style={{ marginTop: 10, fontSize: 14.5, lineHeight: 1.65 }}>
         Comfortable across <b>JavaScript/TypeScript, Go, Python</b> and the cloud-native toolchain (Docker, Kubernetes,
-        Terraform). Lately: AI-powered healthcare features and interactive developer tooling.
+        Terraform). Lately: <b>GPT-powered voice agents</b> that call patients and book consultations, AI-assisted lead
+        assignment, and interactive developer tooling.
       </p>
       <div className="mono" style={{ marginTop: 14, display: "grid", gap: 6, fontSize: 13 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 8 }}><MapPin size={14} /> {PROFILE.location}</span>
@@ -276,11 +284,13 @@ function ExperienceBody() {
       <div className="mono" style={{ fontSize: 12, color: "#555", marginBottom: 16, borderBottom: "2px dashed #000", paddingBottom: 8 }}>$ tail -f /var/log/career.log</div>
       <LogEntry when="2024-05 → now" status="RUNNING" title="Circle Health — Full-Stack Software Engineer" sub="Healthcare AI & Cloud · Bengaluru, India"
         bullets={[
-          "Build & maintain healthcare apps for US / PH / India on React, Node, Python, PostgreSQL, AWS, Azure.",
-          "Patient engagement via Meta WhatsApp Business + Exotel / Twilio / Ubona calling integrations.",
+          "Built GPT-powered voice agents that call patients, collect consent, run condition-based follow-ups & book consultations.",
+          "Developed a GPT-assisted scheduler that assigns leads to telecallers by prompt, availability & leave schedule.",
+          "AI features: personalized health plans, diet charts, wellness reports, fitness & period-cycle tracking.",
+          "Patient engagement via Meta WhatsApp Business chatbots & templates + Exotel / Twilio / Ubona calling.",
+          "Built & maintained healthcare apps for US / PH / India on React, Node, Python, PostgreSQL, AWS, Azure.",
           "Integrated the Simple EHR to fetch patient records in near real-time for faster enrollment.",
           "Billing & clinical workflows with CPT / ICD codes across CCM, BHI, RPM, CoCM programs.",
-          "AI features: wellness reports, fitness & period trackers, AI health plans, AI diet charts.",
           "Tuned API performance with PM2 workload distribution and NGINX traffic management.",
         ]} />
       <LogEntry when="2022-08 → 2024-04" status="DONE" title="Feed Our World — Lead Developer" sub="Nonprofit Tech · Remote"
@@ -423,6 +433,10 @@ function ProjectsBody() {
 
 /* ------------------------------ Features window --------------------------- */
 const FEATURES = [
+  { icon: Bot, color: "#E11D48", title: "AI voice agents for patient calls", org: "Circle Health", tags: ["GPT", "Voice AI", "Booking"],
+    blurb: "GPT-powered voice agents that call patients, collect consent, conduct condition-based follow-ups, and book consultations based on what each patient needs." },
+  { icon: CalendarClock, color: "#CA8A04", title: "AI lead-assignment scheduler", org: "Circle Health", tags: ["GPT", "Scheduling", "Automation"],
+    blurb: "Uses GPT to allocate leads to telecallers based on personalized prompts, availability, and leave schedules." },
   { icon: Phone, color: ORANGE, title: "Telephony at scale", org: "Circle Health", tags: ["Ubona", "Exotel", "Twilio"],
     blurb: "Wired up inbound & outbound calling for patient outreach across Ubona, Exotel and Twilio — call tracking, routing, and DLT/TRAI-compliant flows." },
   { icon: MessageCircle, color: "#25D366", title: "WhatsApp Business automation", org: "Circle Health", tags: ["Meta API", "Templates", "Chatbot"],
@@ -431,8 +445,8 @@ const FEATURES = [
     blurb: "Turned patient voice recordings into structured clinical scripts and summaries with Gemini models, preserving context for follow-up care." },
   { icon: ScanLine, color: "#1f9e8e", title: "OCR health reports → health chart", org: "Circle Health", tags: ["OCR", "Gemini", "AWS S3"],
     blurb: "OCR pipeline scans lab reports, extracts structured vitals, scores cardiovascular / diabetes / hypertension / liver risk, and renders an AI health chart." },
-  { icon: ShoppingCart, color: "#9333EA", title: "Multi-vendor e-commerce", org: "Webyapar", tags: ["MERN", "Scale", "Payments"],
-    blurb: "A storefront where vendors upload & sell products and buyers purchase — architected and scaled to thousands of concurrent users." },
+  { icon: ShoppingCart, color: "#9333EA", title: "Multi-vendor e-commerce", org: "Webyapar", tags: ["E-commerce", "API templates", "Catalogue"],
+    blurb: "A custom e-commerce app where admins create personalised online shops from API templates, with product upload and filtering workflows for retailers. Cut development cost by 70%." },
 ];
 function FeaturesBody() {
   return (
@@ -475,7 +489,7 @@ const INTEGRATIONS = [
   ] },
   { group: "AI & Vision", color: "#3B82C4", items: [
     { name: "Google Gemini", proto: "REST / SDK", note: "Conversation summaries, structured extraction, AI health plans & diet charts." },
-    { name: "OpenAI GPT-4o", proto: "REST / SDK", note: "LLM features behind a provider-agnostic prompt layer." },
+    { name: "OpenAI / GPT-6", proto: "REST / SDK", note: "Patient-calling voice agents, AI-assisted lead assignment, and other LLM features behind a provider-agnostic prompt layer." },
     { name: "OCR pipelines", proto: "Async jobs", note: "Lab-report scanning → structured vitals JSON persisted to S3." },
   ] },
   { group: "Cloud & Platform", color: "#9333EA", items: [
@@ -539,7 +553,7 @@ function TerminalBody() {
     if (cmd === "integrations") return push(INTEGRATIONS.flatMap((g) => [`# ${g.group}`, ...g.items.map((it) => `  ▸ ${it.name.padEnd(26)} ${it.proto}`)]));
     if (cmd === "aws") return push(AWS.map(([n, v]) => `▸ aws-${n.padEnd(13)} ${v}`));
     if (cmd === "social") return push([`github  ${PROFILE.github}`, `linkedin ${PROFILE.linkedin}`, `twitter ${PROFILE.twitter}`]);
-    if (cmd === "resume") { try { window.open(RESUME_PDF_URL, "_blank", "noopener,noreferrer"); } catch (e) {} return push(["downloading Ankush_Banik_Resume.pdf ..."]); }
+    if (cmd === "resume") { downloadResume(); return push([`downloading ${RESUME_FILE} ...`]); }
     if (cmd === "skills") return push([...DEPS, ...DEVOPS.map((d) => [d[0], d[1]]), ...AWS.map(([n, v]) => [`aws-${n}`, v])].map(([n, v]) => `✔ ${String(n).padEnd(16)} ${v}`));
     if (cmd === "") return setHistory((h) => [...h, { t: "cmd", v: "ankush@web-os:~$" }]);
     return push([`command not found: ${cmd} — try 'help'`]);
@@ -556,7 +570,7 @@ function TerminalBody() {
         ))}
         <div style={{ color: "#16a34a", marginTop: 8 }}># aws — services</div>
         {AWS.map(([n, v]) => <div key={n}><span style={{ color: ORANGE }}>▸</span> aws-{n}<span style={{ float: "right", color: "#777" }}>{v}</span></div>)}
-        <div style={{ color: "#16a34a", marginTop: 8 }}># also: github-actions · nginx · pm2 · openai/gpt-4o · gemini · ocr · azure</div>
+        <div style={{ color: "#16a34a", marginTop: 8 }}># also: azure · gcp · github-actions · nginx · pm2 · certbot · sqlite · openai/gpt-6 · anthropic-api · claude-code · gemini · ocr</div>
       </div>
       <div style={{ borderTop: "1px solid #333", margin: "12px 0", paddingTop: 10 }} />
       <div className="mono" style={{ fontSize: 12.5, lineHeight: 1.7 }}>
@@ -575,8 +589,7 @@ function TerminalBody() {
 }
 
 /* ------------------------------ Resume window ----------------------------- */
-/* Retro, fully-rendered résumé. The "Download" button pulls the live Google
-   Doc and exports it as a PDF (so the file always matches the source doc). */
+/* Retro, fully-rendered résumé. Mirrors the PDF in public/; keep the two in step. */
 function Section({ title, children }) {
   return (
     <div style={{ marginTop: 16 }}>
@@ -625,19 +638,19 @@ const RESUME_SKILLS = [
   { label: "Languages", items: ["JavaScript", "TypeScript", "Go", "Python", "SQL"] },
   { label: "Frontend", items: ["React.js", "Next.js", "HTML5", "CSS3", "Tailwind CSS", "Responsive UI"] },
   { label: "Backend", items: ["Node.js", "Express.js", "REST APIs", "Auth", "Integrations", "Webhooks", "API optimization"] },
-  { label: "Databases & Caching", items: ["PostgreSQL", "MongoDB", "Redis", "Schema design", "Query optimization"] },
-  { label: "Cloud & DevOps", items: ["AWS", "Azure", "Docker", "Kubernetes", "Terraform", "GitHub Actions", "CI/CD", "NGINX", "PM2"] },
-  { label: "AI & Integrations", items: ["GPT-4o", "Gemini", "OCR pipelines", "Meta WhatsApp Business", "Twilio", "Exotel", "Ubona"] },
+  { label: "Databases & Caching", items: ["PostgreSQL", "SQLite", "MongoDB", "Redis", "Schema design", "Query optimization"] },
+  { label: "Cloud & DevOps", items: ["AWS", "GCP", "Azure", "Docker", "Kubernetes", "Terraform", "GitHub Actions", "CI/CD", "NGINX", "PM2", "Certbot"] },
+  { label: "AI & Integrations", items: ["OpenAI / GPT-6", "Claude Code", "Anthropic API", "Gemini", "OCR pipelines", "Meta WhatsApp Business API", "Twilio", "Exotel", "Ubona"] },
 ];
 const RESUME_JOBS = [
   { title: "Full-Stack Software Engineer — Circle Health", sub: "Bengaluru, India", when: "May 2024 – Present",
     bullets: [
-      "Build & maintain healthcare applications for clients across the US, Philippines, and India using React, Node.js, Python, PostgreSQL, AWS, and Azure.",
-      "Designed patient-engagement workflows with the Meta WhatsApp Business chatbot/templates and calling integrations across Exotel, Twilio, and Ubona.",
-      "Integrated Simple healthcare systems to fetch patient records in near real time, improving lookup, clinical operations, and care-program enrollment.",
-      "Developed billing & clinical workflow features using CPT and ICD codes for CCM, BHI, RPM, and CoCM programs.",
-      "Built AI-powered features: wellness reports, fitness tracker, period-cycle tracker, AI health plans, and AI diet charts.",
-      "Improved API performance & reliability by optimizing endpoints, distributing Node.js workloads with PM2, and managing traffic with NGINX.",
+      "Built GPT-powered AI voice agents to call patients, collect consent, conduct condition-based follow-ups, and book consultations based on patient needs.",
+      "Developed an AI-assisted lead-assignment scheduler using GPT to allocate leads to telecallers based on personalized prompts, availability, and leave schedules.",
+      "Built AI-powered healthcare features, including personalized health plans, diet charts, wellness reports, fitness tracking, and period-cycle tracking.",
+      "Designed patient engagement workflows using Meta WhatsApp Business chatbots and templates, with calling integrations through Exotel, Twilio, and Ubona.",
+      "Built and maintained healthcare applications for clients across the US, Philippines, and India using React, Node.js, Python, PostgreSQL, AWS, and Azure.",
+      "Improved API performance and reliability by optimizing endpoints, distributing Node.js workloads with PM2, and managing traffic with NGINX.",
     ] },
   { title: "Lead Developer — Feed Our World (FOW)", sub: "Remote", when: "Aug 2022 – Apr 2024",
     bullets: [
@@ -663,15 +676,14 @@ const RESUME_HIGHLIGHTS = [
 ];
 
 function ResumeBody() {
-  const download = () => { try { window.open(RESUME_PDF_URL, "_blank", "noopener,noreferrer"); } catch (e) {} };
   return (
     <div>
-      {/* title bar with the live download */}
+      {/* title bar with the download */}
       <div className="mono" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#e5e5e5", borderBottom: "2px solid #000", padding: "6px 10px", fontSize: 12, gap: 8 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          <FileText size={13} /> Ankush_Banik_Resume.pdf
+          <FileText size={13} /> {RESUME_FILE}
         </span>
-        <button className="nb-btn" onClick={download}
+        <button className="nb-btn" onClick={downloadResume}
           style={{ display: "flex", alignItems: "center", gap: 6, background: ORANGE, color: "#fff", border: "2px solid #000", padding: "3px 9px", fontWeight: 700, fontSize: 11, boxShadow: "3px 3px 0 #000", flexShrink: 0, cursor: "pointer" }}>
           <Download size={13} /> Download
         </button>
@@ -730,7 +742,7 @@ function ResumeBody() {
         </Section>
 
         {/* footer download (mirrors the title-bar action) */}
-        <button className="nb-btn" onClick={download}
+        <button className="nb-btn" onClick={downloadResume}
           style={{ marginTop: 20, width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "#000", color: "#fff", border: "3px solid #000", padding: "11px 14px", fontWeight: 800, fontSize: 13, boxShadow: `4px 4px 0 ${ORANGE}`, fontFamily: "'Bricolage Grotesque',sans-serif", cursor: "pointer" }}>
           <Download size={15} /> Download PDF résumé
         </button>
@@ -742,7 +754,15 @@ function ResumeBody() {
 /* ------------------------------ Contact window ---------------------------- */
 function ContactBody() {
   const [copied, setCopied] = useState(false);
-  const copy = () => { try { navigator.clipboard.writeText(PROFILE.email); setCopied(true); setTimeout(() => setCopied(false), 1400); } catch (e) {} };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {
+      setCopied(false); // clipboard blocked: the email is still visible to copy by hand
+    }
+  };
   return (
     <div style={{ padding: 18 }}>
       <h2 className="display" style={{ margin: 0, fontSize: 24 }}>Let’s build something.</h2>
@@ -846,11 +866,11 @@ export default function App() {
     const nx = d.ox + (e.clientX - d.sx), ny = Math.max(56, d.oy + (e.clientY - d.sy)), vw = window.innerWidth;
     setWindows((ws) => ws.map((w) => (w.id === d.id ? { ...w, x: Math.min(Math.max(nx, -w.w + 80), vw - 60), y: ny } : w)));
   }, []);
-  const onUp = useCallback(() => { drag.current = null; window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); }, [onMove]);
+  const onUp = useCallback(() => { drag.current = null; window.removeEventListener("pointermove", onMove); }, [onMove]);
   const onDragStart = useCallback((e, id) => {
     const w = windows.find((x) => x.id === id); if (!w) return;
     drag.current = { id, sx: e.clientX, sy: e.clientY, ox: w.x, oy: w.y };
-    window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp, { once: true });
   }, [windows, onMove, onUp]);
 
   const NAV = [["about", "About"], ["experience", "Work"], ["projects", "Projects"], ["features", "Features"], ["terminal", "Skills"]];
@@ -860,6 +880,7 @@ export default function App() {
       style={{ position: "relative", width: "100%", height: "100vh", overflow: "hidden", backgroundColor: TAN, backgroundImage: GRAIN, fontFamily: "'Space Grotesk', ui-sans-serif, sans-serif" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+        body{margin:0;}
         .display{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-0.01em;}
         .mono{font-family:'JetBrains Mono',ui-monospace,monospace;}
         .select-none{user-select:none;-webkit-user-select:none;}
@@ -889,7 +910,15 @@ export default function App() {
         .iso-wrap{position:absolute;right:1%;bottom:48px;width:46%;max-width:640px;z-index:0;pointer-events:none;}
         .hero{position:absolute;left:9%;top:30%;max-width:440px;z-index:1;}
         @media (max-width:980px){ .iso-wrap{opacity:.5;width:60%;right:-6%;} .hero{left:120px;top:78px;max-width:60%;} }
-        @media (max-width:640px){ .iso-wrap{display:none;} .hero{left:50%;transform:translateX(-50%);top:330px;text-align:center;max-width:88%;} .nav-extra{display:none;} }
+        /* short screens: icons wrap to a second column, so move the hero clear of it */
+        @media (min-width:641px) and (max-height:800px){ .hero{left:200px;top:max(78px,18%);} }
+        @media (max-width:640px){
+          .iso-wrap{display:none;} .nav-extra{display:none !important;}
+          .dicons{left:0 !important;right:0;flex-direction:row !important;justify-content:center;max-height:none !important;row-gap:10px !important;}
+          .hero{left:6%;right:6%;top:256px;max-width:none;text-align:center;}
+          .hero h1{font-size:36px !important;} .hero p{margin-left:auto;margin-right:auto;} .hero-cta{justify-content:center;}
+        }
+        @media (max-width:640px) and (max-height:700px){ .hero{top:240px;} .hero h1{font-size:29px !important;margin-top:8px !important;} .hero p{font-size:13.5px !important;line-height:1.45 !important;margin-top:8px !important;} .hero-cta{margin-top:10px !important;} }
       `}</style>
 
       {/* ============================= TOP NAV ============================= */}
@@ -919,7 +948,7 @@ export default function App() {
         <p style={{ fontSize: 15.5, lineHeight: 1.55, marginTop: 14, maxWidth: 400, color: "#2a2a2a" }}>
           I build full-stack SaaS products, APIs, and automation workflows for healthcare, communications, and data-heavy products. For 3+ years I&apos;ve shipped these systems end-to-end in JS/TS, Go &amp; Python on AWS &amp; Azure.
         </p>
-        <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
+        <div className="hero-cta" style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
           <button className="nb-btn" onClick={() => open("projects")} style={{ background: "#000", color: "#fff", border: "3px solid #000", padding: "10px 16px", fontWeight: 800, boxShadow: "4px 4px 0 " + ORANGE, fontFamily: "'Bricolage Grotesque',sans-serif" }}>View my work →</button>
           <button className="nb-btn" onClick={() => open("contact")} style={{ background: "#fff", color: "#000", border: "3px solid #000", padding: "10px 16px", fontWeight: 800, boxShadow: "4px 4px 0 #000", fontFamily: "'Bricolage Grotesque',sans-serif" }}>Get in touch</button>
         </div>
@@ -929,7 +958,7 @@ export default function App() {
       <div className="iso-wrap"><IsoScene /></div>
 
       {/* ============================ DESKTOP ICONS ======================= */}
-      <div style={{ position: "absolute", top: 72, left: 14, display: "flex", flexDirection: "column", flexWrap: "wrap", alignContent: "flex-start", maxHeight: "calc(100vh - 140px)", columnGap: 6, rowGap: 16, zIndex: 2 }}>
+      <div className="dicons" style={{ position: "absolute", top: 72, left: 14, display: "flex", flexDirection: "column", flexWrap: "wrap", alignContent: "flex-start", maxHeight: "calc(100vh - 140px)", columnGap: 6, rowGap: 16, zIndex: 2 }}>
         {DESKTOP_ICONS.map(({ key, label, Art }) => (
           <button key={key} className="dicon select-none" onClick={() => open(key)} style={{ background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", width: 80, gap: 4 }}>
             <Art />
